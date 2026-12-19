@@ -89,6 +89,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     message: "Logged in.",
     data: safeUser as SafeUser,
     tabSessionId: session.sessionId,
+    accessToken: session.token,
   });
 };
 
@@ -184,12 +185,16 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     message: "Account created.",
     data: safeUser as SafeUser,
     tabSessionId: session.sessionId,
+    accessToken: session.token,
   });
 };
 
 // POST /api/auth/logout
 export const logout = async (req: Request, res: Response): Promise<void> => {
-  const token = req.cookies?.[COOKIE_NAME];
+  const authorization = req.get("Authorization");
+  const token = authorization?.startsWith("Bearer ")
+    ? authorization.slice(7)
+    : req.cookies?.[COOKIE_NAME];
   const tabSessionId = req.get("X-Tab-Session");
 
   if (typeof token !== "string" || !token) {

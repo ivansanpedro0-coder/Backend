@@ -23,7 +23,10 @@ export const requireAuth = async (
   res: Response,
   next: NextFunction
 ): Promise<void> => {
-  const token = req.cookies?.[COOKIE_NAME];
+  const authorization = req.get("Authorization");
+  const token = authorization?.startsWith("Bearer ")
+    ? authorization.slice(7)
+    : req.cookies?.[COOKIE_NAME];
 
   if (typeof token !== "string" || !token) {
     throw new HttpError(401, "Authentication required. Please log in.");
@@ -70,13 +73,13 @@ export const requireAuth = async (
     );
   }
 
-  // Accept sessions active within the last 20 seconds.
+  // Accept sessions active within the last 2 minutes.
   const sessionResult = await pool.query(
     `UPDATE auth_sessions
      SET last_seen = NOW()
      WHERE id = $1
        AND user_id = $2
-       AND last_seen > NOW() - INTERVAL '20 seconds'
+       AND last_seen > NOW() - INTERVAL '2 minutes'
      RETURNING id`,
     [sessionId, userId]
   );
